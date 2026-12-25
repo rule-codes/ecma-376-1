@@ -9,11 +9,13 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 ## Install
 
 - `.package(url: "https://github.com/rule-codes/ecma-376-1", branch: "main")`
+- `.product(name: "ECMA 376-1", package: "ecma-376-1")`
 - `.product(name: "ECMA 376-1 Wordprocessing", package: "ecma-376-1")`
 - `.product(name: "ECMA 376-1 Spreadsheet", package: "ecma-376-1")`
 
 ## Products
 
+- `ECMA 376-1` (library)
 - `ECMA 376-1 Wordprocessing` (library)
 - `ECMA 376-1 Spreadsheet` (library)
 
@@ -24,3 +26,32 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - tvOS 27
 - watchOS 27
 - visionOS 27
+
+## Interface
+
+### ECMA_376_1
+
+- `ECMA.376.1` (enum)
+
+### ECMA_376_1_Spreadsheet
+
+- `ECMA.376.1.Spreadsheet` (enum)
+- `ECMA.376.1.Spreadsheet.Cell` (struct)
+- `ECMA.376.1.Spreadsheet.Cell.Value` (enum)
+- `ECMA.376.1.Spreadsheet.Row` (struct)
+- `ECMA.376.1.Spreadsheet.Workbook` (struct)
+- `ECMA.376.1.Spreadsheet.Worksheet` (struct)
+
+### ECMA_376_1_Wordprocessing
+
+- `ECMA.376.1.Wordprocessing` (enum)
+- `ECMA.376.1.Wordprocessing.Block` (enum)
+- `ECMA.376.1.Wordprocessing.Document` (struct)
+- `ECMA.376.1.Wordprocessing.Footer` (struct)
+- `ECMA.376.1.Wordprocessing.Header` (struct)
+- `ECMA.376.1.Wordprocessing.Paragraph` (struct)
+- `ECMA.376.1.Wordprocessing.Run` (struct)
+- `ECMA.376.1.Wordprocessing.Run.Content` (enum)
+- `ECMA.376.1.Wordprocessing.Table` (struct)
+- `ECMA.376.1.Wordprocessing.Table.Cell` (struct)
+- `ECMA.376.1.Wordprocessing.Table.Row` (struct)
