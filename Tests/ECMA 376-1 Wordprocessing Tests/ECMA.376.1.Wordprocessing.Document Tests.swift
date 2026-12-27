@@ -3,6 +3,7 @@ import ECMA_376_1_Wordprocessing
 import ECMA_376_2
 import ISO_21320_1
 import Testing
+import W3C_XML
 
 enum `ECMA.376.1.Wordprocessing.Document Tests` {}
 
@@ -261,6 +262,50 @@ extension `ECMA.376.1.Wordprocessing.Document Tests`.Test.`Edge Case` {
                 relationships: [("rId1", "header", "header1.xml")],
                 parts: [("word/header1.xml", "<w:ftr \(`ECMA.376.1.Wordprocessing.Document Tests`.Test.namespaces)/>")]
             )
+        }
+    }
+}
+
+extension `ECMA.376.1.Wordprocessing.Document Tests`.Test.`Edge Case` {
+    struct Shape: CustomTestStringConvertible {
+        let testDescription: String
+        let prefix: String
+        let open: String
+        let inner: String
+        let close: String
+        let suffix: String
+        let most: Int
+        var deep = 9_900
+
+        func body(_ count: Int) -> String {
+            prefix + String(repeating: open, count: count) + inner + String(repeating: close, count: count) + suffix
+        }
+    }
+
+    static let shapes = [
+        Shape(testDescription: "custom XML", prefix: "", open: "<w:customXml>", inner: "<w:p/>", close: "</w:customXml>", suffix: "", most: 253),
+        Shape(testDescription: "insertions", prefix: "<w:p>", open: "<w:ins>", inner: "<w:r/>", close: "</w:ins>", suffix: "</w:p>", most: 252),
+        Shape(testDescription: "a picture", prefix: "<w:p><w:r><w:pict>", open: "<v:group>", inner: "", close: "</v:group>", suffix: "</w:pict></w:r></w:p>", most: 251),
+        Shape(testDescription: "unknown elements", prefix: "", open: "<w:unknown>", inner: "", close: "</w:unknown>", suffix: "", most: 254),
+        Shape(testDescription: "tables", prefix: "", open: "<w:tbl><w:tr><w:tc>", inner: "<w:p/>", close: "</w:tc></w:tr></w:tbl>", suffix: "", most: 84, deep: 3_300),
+    ]
+
+    @Test(arguments: shapes)
+    func `markup nested to the depth limit is read`(shape: Shape) throws {
+        _ = try `ECMA.376.1.Wordprocessing.Document Tests`.Test.document(shape.body(shape.most))
+    }
+
+    @Test(arguments: shapes)
+    func `markup nested past the depth limit is refused`(shape: Shape) throws {
+        for count in [shape.deep, shape.most + 1] {
+            let refusal = #expect(throws: ECMA.`376`.`2`.Package.Error.self) {
+                _ = try `ECMA.376.1.Wordprocessing.Document Tests`.Test.document(shape.body(count))
+            }
+            guard case .markup(let error) = refusal else {
+                Issue.record("\(count) refused as \(String(describing: refusal))")
+                return
+            }
+            #expect(error.reason == .depthExceeded(limit: 256))
         }
     }
 }
