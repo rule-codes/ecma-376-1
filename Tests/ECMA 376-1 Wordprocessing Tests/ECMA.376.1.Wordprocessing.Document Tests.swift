@@ -218,3 +218,49 @@ extension `ECMA.376.1.Wordprocessing.Document Tests`.Test.`Edge Case` {
         #expect(document.headers.map { `ECMA.376.1.Wordprocessing.Document Tests`.Test.texts($0.blocks) } == [["Eerste"]])
     }
 }
+
+extension `ECMA.376.1.Wordprocessing.Document Tests`.Test.Unit {
+    @Test func `paragraphs inside custom markup are read in their place`() throws {
+        let document = try `ECMA.376.1.Wordprocessing.Document Tests`.Test.document(
+            """
+            <w:p><w:r><w:t>Voor</w:t></w:r></w:p>\
+            <w:customXml w:element="adres"><w:p><w:r><w:t>Postbus 1</w:t></w:r></w:p></w:customXml>\
+            <w:p><w:r><w:t>Na</w:t></w:r></w:p>
+            """
+        )
+        #expect(`ECMA.376.1.Wordprocessing.Document Tests`.Test.texts(document.body) == ["Voor", "Postbus 1", "Na"])
+    }
+
+    @Test func `a carriage return ends the line, and a run's formatting is no content`() throws {
+        let document = try `ECMA.376.1.Wordprocessing.Document Tests`.Test.document(
+            "<w:p><w:r><w:rPr><w:b/></w:rPr><w:t>Boven</w:t><w:cr/><w:t>Onder</w:t></w:r></w:p>"
+        )
+        #expect(document.body.first?.paragraphs.first?.runs.map(\.content) == [[.text("Boven"), .carriageReturn, .text("Onder")]])
+        #expect(`ECMA.376.1.Wordprocessing.Document Tests`.Test.texts(document.body) == ["Boven\nOnder"])
+    }
+
+    @Test func `of a choice and its fallback, only the choice is read`() throws {
+        let box = { (text: String) in
+            "<v:textbox><w:txbxContent><w:p><w:r><w:t>\(text)</w:t></w:r></w:p></w:txbxContent></v:textbox>"
+        }
+        let document = try `ECMA.376.1.Wordprocessing.Document Tests`.Test.document(
+            """
+            <w:p><w:r><mc:AlternateContent><mc:Choice Requires="wps"><w:pict>\(box("Keuze"))</w:pict></mc:Choice>\
+            <mc:Fallback><w:pict>\(box("Terugval"))</w:pict></mc:Fallback></mc:AlternateContent></w:r></w:p>
+            """
+        )
+        #expect(`ECMA.376.1.Wordprocessing.Document Tests`.Test.texts(document.body) == ["", "Keuze"])
+    }
+}
+
+extension `ECMA.376.1.Wordprocessing.Document Tests`.Test.`Edge Case` {
+    @Test func `a header part with another root element is refused by that element`() {
+        #expect(throws: ECMA.`376`.`2`.Package.Error.unexpected("w:ftr")) {
+            try `ECMA.376.1.Wordprocessing.Document Tests`.Test.document(
+                "<w:sectPr><w:headerReference w:type=\"default\" r:id=\"rId1\"/></w:sectPr>",
+                relationships: [("rId1", "header", "header1.xml")],
+                parts: [("word/header1.xml", "<w:ftr \(`ECMA.376.1.Wordprocessing.Document Tests`.Test.namespaces)/>")]
+            )
+        }
+    }
+}

@@ -20,7 +20,7 @@ extension ECMA.`376`.`1`.Spreadsheet {
         return switch element.attribute("t") {
         case "s":
             stored.flatMap { Int($0) }.flatMap { index in
-                strings.indices.contains(index) ? ECMA.`376`.`1`.Spreadsheet.Cell.Value.text(strings[index]) : nil
+                index >= 0 && index < strings.count ? ECMA.`376`.`1`.Spreadsheet.Cell.Value.text(strings[index]) : nil
             }
 
         case "inlineStr": element.child("is").map { .text(Self.text($0)) }

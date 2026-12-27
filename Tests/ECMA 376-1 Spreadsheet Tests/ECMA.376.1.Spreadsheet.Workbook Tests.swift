@@ -21,7 +21,9 @@ extension `ECMA.376.1.Spreadsheet.Workbook Tests`.Test {
         strings: String? = nil,
         parts: [(path: String, content: String)],
         relationships: String = "",
-        sheetList: Bool = true
+        sheetList: Bool = true,
+        unrelated: String = "",
+        root: String = "workbook"
     ) throws(ECMA.`376`.`2`.Package.Error) -> ECMA.`376`.`1`.Spreadsheet.Workbook {
         let base = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/"
         let listed = sheets.enumerated().map { index, sheet in
@@ -43,9 +45,9 @@ extension `ECMA.376.1.Spreadsheet.Workbook Tests`.Test {
                 ),
                 (
                     path: "xl/workbook.xml",
-                    content: "<workbook xmlns=\"\(Self.namespace)\" "
+                    content: "<\(root) xmlns=\"\(Self.namespace)\" "
                         + "xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">"
-                        + (sheetList ? "<sheets>\(listed)</sheets>" : "") + "</workbook>"
+                        + (sheetList ? "<sheets>\(listed)\(unrelated)</sheets>" : "") + "</\(root)>"
                 ),
                 (
                     path: "xl/_rels/workbook.xml.rels",
@@ -214,5 +216,54 @@ extension `ECMA.376.1.Spreadsheet.Workbook Tests`.Test.`Edge Case` {
             relationships: "<Relationship Id=\"rId1\" Type=\"unused\" Target=\"elsewhere.xml\"/>"
         )
         #expect(workbook.sheets[0].rows[0].cells.map(\.value) == [.text("Huur")])
+    }
+}
+
+extension `ECMA.376.1.Spreadsheet.Workbook Tests`.Test.`Edge Case` {
+    @Test func `a shared string index has a value from the first string to the last, and none outside them`() throws {
+        let workbook = try `ECMA.376.1.Spreadsheet.Workbook Tests`.Test.workbook(
+            sheets: [("Blad1", "worksheet", "worksheets/sheet1.xml")],
+            strings: "<sst xmlns=\"\(`ECMA.376.1.Spreadsheet.Workbook Tests`.Test.namespace)\"><si><t>Een</t></si><si><t>Twee</t></si></sst>",
+            parts: [
+                (
+                    "xl/worksheets/sheet1.xml",
+                    `ECMA.376.1.Spreadsheet.Workbook Tests`.Test.sheet(
+                        """
+                        <row r="1"><c r="A1" t="s"><v>-1</v></c><c r="B1" t="s"><v>0</v></c>\
+                        <c r="C1" t="s"><v>1</v></c><c r="D1" t="s"><v>2</v></c></row>
+                        """
+                    )
+                )
+            ]
+        )
+        #expect(workbook.sheets[0].rows[0].cells.map(\.value) == [nil, .text("Een"), .text("Twee"), nil])
+    }
+
+    @Test func `a main part that is no workbook is refused by its root element`() {
+        #expect(throws: ECMA.`376`.`2`.Package.Error.unexpected("document")) {
+            try `ECMA.376.1.Spreadsheet.Workbook Tests`.Test.workbook(sheets: [], parts: [], root: "document")
+        }
+    }
+
+    @Test(arguments: [
+        "<sheet name=\"Blad1\" sheetId=\"1\" r:id=\"rId9\"/>",
+        "<sheet name=\"Blad1\" sheetId=\"1\"/>",
+        "<sheet sheetId=\"1\" r:id=\"rIdStrings\"/>",
+    ])
+    func `a sheet without a name or without a relationship of the workbook is refused`(sheet: String) {
+        #expect(throws: ECMA.`376`.`2`.Package.Error.unexpected("sheet")) {
+            try `ECMA.376.1.Spreadsheet.Workbook Tests`.Test.workbook(
+                sheets: [],
+                strings: "<sst xmlns=\"\(`ECMA.376.1.Spreadsheet.Workbook Tests`.Test.namespace)\"/>",
+                parts: [],
+                unrelated: sheet
+            )
+        }
+    }
+
+    @Test func `a shared string part with another root element is refused by that element`() {
+        #expect(throws: ECMA.`376`.`2`.Package.Error.unexpected("styleSheet")) {
+            try `ECMA.376.1.Spreadsheet.Workbook Tests`.Test.workbook(sheets: [], strings: "<styleSheet/>", parts: [])
+        }
     }
 }
