@@ -20,6 +20,6 @@ extension ECMA.`376`.`1`.Wordprocessing.Run {
     }
 
     public var textboxes: [[ECMA.`376`.`1`.Wordprocessing.Block]] {
-        content.compactMap(\.textbox)
+        content.compactMap({ $0.textbox })
     }
 }

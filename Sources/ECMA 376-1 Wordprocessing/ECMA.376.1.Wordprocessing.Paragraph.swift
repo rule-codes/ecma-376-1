@@ -22,6 +22,6 @@ extension ECMA.`376`.`1`.Wordprocessing.Paragraph {
     }
 
     public var textboxes: [[ECMA.`376`.`1`.Wordprocessing.Block]] {
-        runs.flatMap(\.textboxes)
+        runs.flatMap({ $0.textboxes })
     }
 }
